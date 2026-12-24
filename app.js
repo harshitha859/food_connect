@@ -134,9 +134,14 @@
   function navigate() {
     const id = (location.hash || "#home").slice(1);
     const target = document.getElementById(id) || $("#home");
-    $$(".main-nav a").forEach(link => link.classList.toggle("active", link.hash === `#${id}`));
+    const page = target.closest(".page-section") || $("#home");
+    const pageId = page.id || "home";
+    $$(".page-section").forEach(section => {
+      section.classList.toggle("active", section === page || section.dataset.page === pageId);
+    });
+    $$(".main-nav a").forEach(link => link.classList.toggle("active", link.hash === `#${pageId}`));
     if (target.id === "available") renderFood();
-    if (target.id === "dashboard") renderDashboard();
+    if (pageId === "dashboard") renderDashboard();
     const nav = $(".main-nav");
     nav.classList.remove("open");
     $(".menu-toggle").setAttribute("aria-expanded", "false");

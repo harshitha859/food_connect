@@ -35,6 +35,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .button-outline:hover { color: white; }
 .menu-toggle { display: none; }
 .page-section { scroll-margin-top: 82px; }
+.page-section:not(.active) { display: none; }
 .hero-section { min-height: 640px; padding: 62px 9.5% 90px; display: grid; grid-template-columns: 1fr 1.06fr; gap: 5.2%; position: relative; align-items: center; }
 .hero-copy { max-width: 520px; padding-bottom: 20px; }
 .eyebrow, .section-kicker { color: #9c714a; font-size: 10px; font-weight: 700; letter-spacing: 1.65px; }
