@@ -18,7 +18,13 @@
   const sampleDonations = [
     { id: "sample-1", name: "Garden veggie tartlets", quantity: "10 servings", category: "Prepared meals", location: "Riverside, 0.8 mi", expiry: localDateAfter(3, 19), description: "Flaky, savory tartlets with roasted seasonal vegetables.", status: "Available", image: "https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?auto=format&fit=crop&w=700&q=80", createdAt: 3 },
     { id: "sample-2", name: "Freshly baked sourdough", quantity: "8 loaves", category: "Bakery", location: "Old Town, 1.2 mi", expiry: localDateAfter(2, 16), description: "Baked this morning; lovely with a little soup.", status: "Available", image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=80", createdAt: 2 },
-    { id: "sample-3", name: "Market garden salad bowls", quantity: "14 bowls", category: "Produce", location: "Maple District, 2 mi", expiry: localDateAfter(1, 14), description: "Crisp greens, tomatoes and a lemon herb dressing on the side.", status: "Available", image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=700&q=80", createdAt: 1 }
+    { id: "sample-3", name: "Market garden salad bowls", quantity: "14 bowls", category: "Produce", location: "Maple District, 2 mi", expiry: localDateAfter(1, 14), description: "Crisp greens, tomatoes and a lemon herb dressing on the side.", status: "Available", image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=700&q=80", createdAt: 1 },
+    { id: "sample-4", name: "Roasted tomato soup", quantity: "12 containers", category: "Prepared meals", location: "Cedar Park, 1.5 mi", expiry: localDateAfter(2, 18), description: "Slow-roasted tomatoes with herbs; chilled and ready to reheat.", status: "Available", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=700&q=80", createdAt: 4 },
+    { id: "sample-5", name: "Seasonal fruit boxes", quantity: "9 boxes", category: "Produce", location: "Market Square, 0.6 mi", expiry: localDateAfter(4, 17), description: "A colorful mix of apples, pears and citrus from the market.", status: "Available", image: "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=700&q=80", createdAt: 5 },
+    { id: "sample-6", name: "Country-style dinner rolls", quantity: "24 rolls", category: "Bakery", location: "West End, 1.1 mi", expiry: localDateAfter(2, 20), description: "Soft, freshly baked rolls, packed in two dozen.", status: "Available", image: "https://images.unsplash.com/photo-1586444248902-2f64eddc13df?auto=format&fit=crop&w=700&q=80", createdAt: 6 },
+    { id: "sample-7", name: "Garden vegetable pasta", quantity: "10 servings", category: "Prepared meals", location: "Hillcrest, 2.4 mi", expiry: localDateAfter(1, 19), description: "Pasta tossed with seasonal vegetables and a light tomato sauce.", status: "Available", image: "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=700&q=80", createdAt: 7 },
+    { id: "sample-8", name: "Farm fresh yogurt cups", quantity: "16 cups", category: "Dairy", location: "Riverside, 1.7 mi", expiry: localDateAfter(5, 16), description: "Plain yogurt from a local dairy, kept refrigerated.", status: "Available", image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=700&q=80", createdAt: 8 },
+    { id: "sample-9", name: "Community pantry bundle", quantity: "7 bags", category: "Pantry", location: "Old Town, 0.9 mi", expiry: localDateAfter(14, 17), description: "Unopened pantry staples including rice, beans and pasta.", status: "Available", image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=700&q=80", createdAt: 9 }
   ];
   const foodImages = {
     "Prepared meals": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=700&q=80",
@@ -81,14 +87,16 @@
     if (!grid) return;
     const query = ($("#food-search").value || "").trim().toLowerCase();
     const sort = $("#food-sort").value;
-    const entries = getAllFood().filter(item => item.status === "Available" && !isExpired(item))
+    const currentUser = read(STORAGE.user, null);
+    const unavailableIds = new Set(getRequests().filter(request => request.status === "Approved" || request.status === "Collected").map(request => request.donationId));
+    const entries = getAllFood().filter(item => item.status === "Available" && !isExpired(item) && !unavailableIds.has(item.id))
       .filter(item => `${item.name} ${item.location} ${item.category} ${item.description}`.toLowerCase().includes(query));
     if (sort === "expiry") entries.sort((a, b) => new Date(a.expiry) - new Date(b.expiry));
     else if (sort === "name") entries.sort((a, b) => a.name.localeCompare(b.name));
-    else entries.sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+    else entries.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
     grid.innerHTML = entries.map(item => {
       const requests = getRequests();
-      const existing = requests.find(request => request.donationId === item.id && request.status !== "Declined");
+      const existing = currentUser && requests.find(request => request.donationId === item.id && request.ngoEmail.toLowerCase() === currentUser.email.toLowerCase() && request.status !== "Declined");
       return `<article class="food-card"><div class="food-card-image"><img src="${escapeHtml(item.image || foodImages[item.category] || foodImages.Other)}" alt="${escapeHtml(item.name)}" loading="lazy"><span class="food-category">${escapeHtml(item.category)}</span></div><div class="food-card-content"><h3>${escapeHtml(item.name)}</h3><div class="food-meta"><span>♧ ${escapeHtml(item.quantity)}</span><span>⌖ ${escapeHtml(item.location)}</span></div><p class="food-description">${escapeHtml(item.description || "A lovely donation from your local community.")}</p><div class="food-card-footer"><span class="food-time">Best before ${escapeHtml(formatExpiry(item.expiry))}</span><button class="request-button" type="button" data-request="${escapeHtml(item.id)}" ${existing ? "disabled" : ""}>${existing ? "Requested ✓" : "Request food ↗"}</button></div></div></article>`;
     }).join("");
     $("#food-empty").classList.toggle("hidden", entries.length > 0);
@@ -105,13 +113,14 @@
     $("#request-count").textContent = String(requests.length);
     $("#donation-list").innerHTML = donations.length ? donations.slice().reverse().map(item => {
       const status = isExpired(item) && item.status === "Available" ? "Expired" : item.status;
-      const related = requests.filter(request => request.donationId === item.id && request.status === "Requested");
-      return `<div class="dashboard-entry"><div class="entry-main"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.quantity)} · ${escapeHtml(item.location)}</small></div><div class="entry-actions">${related.map(request => `<button type="button" data-decision="Approved" data-id="${escapeHtml(request.id)}">Accept</button><button type="button" data-decision="Declined" data-id="${escapeHtml(request.id)}">Decline</button>`).join("")}</div><span class="status-tag ${status === "Expired" ? "status-expired" : ""}">${escapeHtml(status)}</span></div>`;
+      return `<div class="dashboard-entry"><div class="entry-main"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.quantity)} · ${escapeHtml(item.location)}</small></div><span class="status-tag ${status === "Expired" ? "status-expired" : ""}">${escapeHtml(status)}</span></div>`;
     }).join("") : '<p class="dashboard-empty">Your donations will show up here when you share some food.</p>';
     $("#request-list").innerHTML = requests.length ? requests.slice().reverse().map(item => {
       const food = getAllFood().find(donation => donation.id === item.donationId);
       const statusClass = item.status === "Requested" ? "status-requested" : item.status === "Collected" ? "status-collected" : "";
-      const buttons = item.status === "Approved" ? `<button type="button" data-decision="Collected" data-id="${escapeHtml(item.id)}">Mark picked up</button>` : "";
+      const buttons = item.status === "Requested"
+        ? `<button type="button" data-decision="Approved" data-id="${escapeHtml(item.id)}">Accept</button><button type="button" data-decision="Declined" data-id="${escapeHtml(item.id)}">Decline</button>`
+        : item.status === "Approved" ? `<button type="button" data-decision="Collected" data-id="${escapeHtml(item.id)}">Mark picked up</button>` : "";
       return `<div class="dashboard-entry"><div class="entry-main"><strong>${escapeHtml(food ? food.name : item.foodName)}</strong><small>${escapeHtml(item.ngoName)} · ${escapeHtml(item.ngoEmail)}</small></div><div class="entry-actions">${buttons}</div><span class="status-tag ${statusClass}">${escapeHtml(item.status)}</span></div>`;
     }).join("") : '<p class="dashboard-empty">Food requests and pickup updates will appear here.</p>';
   }
@@ -131,12 +140,14 @@
     const nav = $(".main-nav");
     nav.classList.remove("open");
     $(".menu-toggle").setAttribute("aria-expanded", "false");
+    $(".menu-toggle").setAttribute("aria-label", "Open navigation");
   }
 
   $(".menu-toggle").addEventListener("click", () => {
     const nav = $(".main-nav");
     const open = nav.classList.toggle("open");
     $(".menu-toggle").setAttribute("aria-expanded", String(open));
+    $(".menu-toggle").setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
   });
   window.addEventListener("hashchange", navigate);
   $("#food-search").addEventListener("input", renderFood);
@@ -172,7 +183,7 @@
     const item = {
       id: `food-${Date.now()}`, name: data.get("name").trim(), quantity: data.get("quantity").trim(),
       category: data.get("category"), location: data.get("location").trim(), expiry: data.get("expiry"),
-      description: data.get("description").trim(), status: "Available",
+      description: data.get("description").trim(), donorName: data.get("donorName").trim(), donorEmail: data.get("donorEmail").trim().toLowerCase(), status: "Available",
       image: foodImages[data.get("category")] || foodImages.Other, createdAt: Date.now()
     };
     const donations = getDonations();
@@ -203,15 +214,12 @@
     if (!form.reportValidity()) return;
     const email = new FormData(form).get("email").trim().toLowerCase();
     const ngo = read(STORAGE.ngos, []).find(item => item.email.toLowerCase() === email);
-    const donations = getDonations();
-    const donorHasEmail = donations.some(item => item.donorEmail && item.donorEmail.toLowerCase() === email);
-    if (!ngo && !donorHasEmail) {
-      const proceed = window.confirm("We couldn’t find an organization or donation linked to this email on this device. Continue as a community member?");
-      if (!proceed) return;
-    }
-    save(STORAGE.user, { email, name: ngo ? ngo.organization : email });
+    const donor = getDonations().find(item => item.donorEmail && item.donorEmail.toLowerCase() === email);
+    const name = ngo ? ngo.organization : donor ? donor.donorName || email : email;
+    if (!save(STORAGE.user, { email, name })) return;
     refresh();
     showToast(`Welcome${ngo ? `, ${ngo.organization}` : " back"}! Your dashboard is ready.`);
+    $("#donation-form [name='donorEmail']").value = email;
     location.hash = "dashboard";
   });
   $("#dashboard").addEventListener("click", event => {
@@ -222,6 +230,9 @@
     if (!request) return;
     request.status = button.dataset.decision;
     if (button.dataset.decision === "Approved") {
+      requests.forEach(item => {
+        if (item.id !== request.id && item.donationId === request.donationId && item.status === "Requested") item.status = "Declined";
+      });
       const donations = getDonations();
       const donation = donations.find(item => item.id === request.donationId);
       if (donation) donation.status = "Requested";
@@ -250,6 +261,8 @@
   $("#hero-meal-count").textContent = `${(1240 + getDonations().length).toLocaleString()}+`;
   $("#impact-meals").textContent = (1240 + getDonations().length).toLocaleString();
   $("#impact-partners").textContent = String(38 + read(STORAGE.ngos, []).length);
+  const currentUser = read(STORAGE.user, null);
+  if (currentUser) $("#donation-form [name='donorEmail']").value = currentUser.email;
   setMinExpiry();
   refresh();
   navigate();
